@@ -17,7 +17,9 @@ namespace AgentApp.Services
         private readonly ConfigurationModel _aiSettings;
 
         /// <summary>Conversation history containing system, user, and assistant messages.</summary>
-        public List<APIMessageModel> _messages = [];
+        public List<APIMessageModel> _conversationHistory  = [];
+
+        public List<APIMessageModel> _messages  = [];
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ChatService"/> class.
@@ -42,6 +44,8 @@ namespace AgentApp.Services
             Console.WriteLine("============================================================================");
             Console.WriteLine("Enter your prompt (type 'exit' to quit):");
 
+            _conversationHistory = new List<APIMessageModel>();
+
             // Continue prompting the user until an exit command is entered.
             while (true)
             {
@@ -62,6 +66,7 @@ namespace AgentApp.Services
 
                 try
                 {
+                    _messages = new List<APIMessageModel>();
                     Console.WriteLine("\nAI Thinking...\n");
 
                     // Optional non-streamed request implementation kept for reference.
@@ -122,12 +127,29 @@ namespace AgentApp.Services
 
                     #endregion
 
-                    // Preserve the completed assistant response in conversation history.
-                    _messages.Add(new APIMessageModel
+                    // Preserve the user and assistant response in conversation history only,
+                    // the user input is added once got successful response form the API.
+                    _conversationHistory.Add(new APIMessageModel
+                    {
+                        Role = "user",
+                        Content = input
+                    });
+                    
+                    _conversationHistory.Add(new APIMessageModel
                     {
                         Role = "assistant",
                         Content = answer
                     });
+                    
+                    // foreach (var msg in _messages)
+                    // {
+                    //     Console.WriteLine($"[{msg.Role}]: {msg.Content}");
+                    // }
+                    // Console.WriteLine("\n----------------------------------------------------------------\n");
+                    // foreach (var msg in _conversationHistory)
+                    // {
+                    //     Console.WriteLine($"[{msg.Role}]: {msg.Content}");
+                    // }
                 }
                 // Report service connectivity problems and suggest a likely local cause.
                 catch (HttpRequestException ex)
@@ -156,6 +178,9 @@ namespace AgentApp.Services
         /// <exception cref="Exception">Thrown when the provider returns an error in a streamed response.</exception>
         private async Task<string> handleWithStreamingResponse(string input)
         {
+            // Include previous conversation history in the current request.
+            _messages.AddRange(_conversationHistory); 
+
             // Add the current user prompt to the conversation history.
             _messages.Add(new APIMessageModel
             {
