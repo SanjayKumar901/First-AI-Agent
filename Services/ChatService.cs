@@ -193,7 +193,8 @@ namespace AgentApp.Services
             {
                 Model = _aiSettings.Model,
                 Messages = _messages,
-                Stream = true
+                Stream = true,
+                Think = true
             };
 
             // Send the request and open the provider's streamed HTTP response.
@@ -273,7 +274,8 @@ namespace AgentApp.Services
             {
                 Model = _aiSettings.Model,
                 Messages = _messages,
-                Stream = false
+                Stream = false,
+                Think = true
             };
 
             // Send the request and deserialize the complete JSON response.

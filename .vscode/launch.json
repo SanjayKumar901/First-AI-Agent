@@ -9,7 +9,7 @@
             "name": "C#: AgentApp [AgentApp]",
             "type": "dotnet",
             "request": "launch",
-            "projectPath": "E:\\SANJAY\\PROJECTS\\CURRENT\\PRACTICE\\AI Agent\\Practice\\Second AI Agent\\AgentApp\\AgentApp.csproj",
+            "projectPath": "E:\\SANJAY\\PROJECTS\\CURRENT\\PRACTICE\\AI Agent\\Practice\\First-AI-Agent\\AgentApp.csproj",
             "launchProfileName": "AgentApp",
             "launchConfigurationId": "AgentApp"
         }
