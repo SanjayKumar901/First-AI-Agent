@@ -58,41 +58,41 @@ namespace AgentApp.Services
 
                     #region With streaming response
 
-                    // _messages.Add(new APIMessageModel
-                    // {
-                    //     Role = "system",
-                    //     Content = "Answer the user's request directly and concisely. " +
-                    //               "Do not echo the user's question or include input/output, question/answer, or other labels unless the user explicitly asks for them."
-                    // });
+                    _messages.Add(new APIMessageModel
+                    {
+                        Role = "system",
+                        Content = "Answer the user's request directly and concisely. " +
+                                  "Do not echo the user's question or include input/output, question/answer, or other labels unless the user explicitly asks for them."
+                    });
 
-                    // var answer = await handleWithStreamingResponse(input);
+                    var answer = await handleWithStreamingResponse(input);
 
                     #endregion
 
                     #region with System Instructions and AI Roles : Our project is the Freelance Project Estimation Agent.
 
-                    _messages.Add(new APIMessageModel
-                    {
-                        Role = "system",
-                        Content = """
-                                You are an experienced .NET and Angular
-                                software project estimation expert.
+                    // _messages.Add(new APIMessageModel
+                    // {
+                    //     Role = "system",
+                    //     Content = """
+                    //             You are an experienced .NET and Angular
+                    //             software project estimation expert.
                 
-                                Your responsibilities:
-                                1. Understand client requirements.
-                                2. Identify project features.
-                                3. Break features into development tasks.
-                                4. Estimate development hours.
-                                5. Identify missing requirements.
-                                6. Explain your assumptions.
+                    //             Your responsibilities:
+                    //             1. Understand client requirements.
+                    //             2. Identify project features.
+                    //             3. Break features into development tasks.
+                    //             4. Estimate development hours.
+                    //             5. Identify missing requirements.
+                    //             6. Explain your assumptions.
                 
-                                Always provide clear and structured answers.
-                                Do not invent requirements.
-                                If information is missing, ask questions.
-                                """,
-                    });
+                    //             Always provide clear and structured answers.
+                    //             Do not invent requirements.
+                    //             If information is missing, ask questions.
+                    //             """,
+                    // });
 
-                    var answer = await handleWithStreamingResponse(input);
+                    // var answer = await handleWithStreamingResponse(input);
 
                     #endregion
 
