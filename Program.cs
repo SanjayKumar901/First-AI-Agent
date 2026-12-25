@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using AgentApp.Configuration;
 using AgentApp.Interfaces;
 using AgentApp.Services;
+using AgentApp.Tools;
 
 var configuration = new ConfigurationBuilder()
     .SetBasePath(AppContext.BaseDirectory)
@@ -26,10 +27,14 @@ services.AddSingleton(aiSettings);
 services.AddHttpClient<IHttpClientService, HttpClientService>(client =>
 {
     client.BaseAddress = new Uri(aiSettings.BaseUrl);
-    client.Timeout = TimeSpan.FromMinutes(5);
+    client.Timeout = TimeSpan.FromMinutes(10);
 });
 services.AddTransient<OpenAIService>();
 services.AddTransient<ChatService>();
+services.AddTransient<ProjectEstimationService>();
+services.AddTransient<ProjectEstimationTools>();
+services.AddTransient<ToolRegistry>();
 
 using var serviceProvider = services.BuildServiceProvider();
-await serviceProvider.GetRequiredService<ChatService>().RunAsync();
+//await serviceProvider.GetRequiredService<ChatService>().RunAsync();
+await serviceProvider.GetRequiredService<ProjectEstimationService>().RunAsync();

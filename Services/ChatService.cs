@@ -4,7 +4,6 @@ namespace AgentApp.Services
     using System.Text.Json;
     using AgentApp.Configuration;
     using AgentApp.Models;
-
     /// <summary>
     /// Coordinates console interaction, conversation history, and streamed or non-streamed chat requests.
     /// </summary>
