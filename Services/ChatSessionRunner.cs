@@ -21,7 +21,7 @@ namespace AgentApp.Services
 
             while (true)
             {
-                Console.Write("You: ");
+                Console.Write("\nYou: ");
                 var input = Console.ReadLine();
 
                 if (input is null)
