@@ -1,8 +1,10 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
-namespace AgentApp.Models
+
+namespace AgentApp.Providers.OllamaHttp.Models
 {
+  using System.Text.Json;
+  using System.Text.Json.Serialization;
+  
   public class APIMessageModel
   {
     public string Role { get; set; } = "";

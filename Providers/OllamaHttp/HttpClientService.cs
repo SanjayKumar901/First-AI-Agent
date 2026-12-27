@@ -1,7 +1,6 @@
-namespace AgentApp.Services
+namespace AgentApp.Providers.OllamaHttp
 {
     using System.Net.Http.Json;
-    using AgentApp.Interfaces;
     public class HttpClientService : IHttpClientService
     {
         private readonly HttpClient _httpClient;

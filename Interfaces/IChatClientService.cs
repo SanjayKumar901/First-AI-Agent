@@ -1,5 +1,10 @@
 namespace AgentApp.Interfaces;
-public class IChatClientService
+
+using AgentApp.Models;
+
+public interface IChatClientService
 {
-  Task<HttpResponseMessage> GetResponseAsync(string userInput);
+    Task<string> GetResponseAsync(
+        IReadOnlyList<ChatTurn> messages,
+        CancellationToken cancellationToken = default);
 }

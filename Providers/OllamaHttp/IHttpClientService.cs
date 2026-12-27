@@ -1,4 +1,4 @@
-namespace AgentApp.Interfaces
+namespace AgentApp.Providers.OllamaHttp
 {
     public interface IHttpClientService
     {

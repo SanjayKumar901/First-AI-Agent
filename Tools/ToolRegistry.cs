@@ -48,5 +48,55 @@ namespace AgentApp.Tools
                     );
             }
         }
+
+        public object[] GetToolDefinitions() =>
+        [
+            new
+            {
+                type = "function",
+                function = new
+                {
+                    name = "calculate_development_cost",
+                    description = "Calculate project cost using total hours and hourly rate in rupees.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            totalHours = new { type = "number", description = "Total project hours" },
+                            hourlyRate = new { type = "number", description = "Hourly rate in rupees" }
+                        },
+                        required = new[] { "totalHours", "hourlyRate" }
+                    }
+                }
+            },
+            new
+            {
+                type = "function",
+                function = new
+                {
+                    name = "calculate_project_hours",
+                    description = "Calculate total project hours using analysis, development, testing and deployment hours.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            analysisHours = new { type = "number" },
+                            developmentHours = new { type = "number" },
+                            testingHours = new { type = "number" },
+                            deploymentHours = new { type = "number" }
+                        },
+                        required = new[]
+                        {
+                            "analysisHours",
+                            "developmentHours",
+                            "testingHours",
+                            "deploymentHours"
+                        }
+                    }
+                }
+            }
+        ];
     }
 }

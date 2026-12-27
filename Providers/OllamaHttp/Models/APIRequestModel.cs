@@ -1,4 +1,4 @@
-namespace AgentApp.Models
+namespace AgentApp.Providers.OllamaHttp.Models
 {
   public class APIRequestModel
   {

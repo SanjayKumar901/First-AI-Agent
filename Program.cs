@@ -1,65 +1,115 @@
-﻿// See https://aka.ms/new-console-template for more information
-
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using AgentApp.Configuration;
-using AgentApp.Interfaces;
+using AgentApp.Providers.OllamaHttp;
+using AgentApp.Providers.OllamaNet;
+using AgentApp.Providers.OllamaSharp;
 using AgentApp.Services;
 using AgentApp.Tools;
-using OllamaSharp;
-using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 var configuration = new ConfigurationBuilder()
     .SetBasePath(AppContext.BaseDirectory)
-    .AddJsonFile("appsettings.json",
-        optional: false,
-        reloadOnChange: true)
+    .AddJsonFile("appsettings.json", optional: false)
     .Build();
 
-var aiSettings = configuration.GetSection("AIConfiguration").Get<ConfigurationModel>();
+var aiSettings = configuration.GetSection("AIConfiguration").Get<ConfigurationModel>()
+    ?? throw new InvalidOperationException("The AIConfiguration section is missing.");
+var agentSettings = configuration.GetSection("Agent").Get<AgentConfiguration>()
+    ?? throw new InvalidOperationException("The Agent section is missing.");
 
-if (aiSettings is null)
+if (!Uri.TryCreate(aiSettings.BaseUrl, UriKind.Absolute, out var baseUri))
 {
-    Console.WriteLine("Error: The AI configuration section is missing or invalid.");
-    return;
+    throw new InvalidOperationException("AIConfiguration:BaseUrl must be an absolute URL.");
+}
+
+if (string.IsNullOrWhiteSpace(aiSettings.Model))
+{
+    throw new InvalidOperationException("AIConfiguration:Model must be configured.");
+}
+
+if (agentSettings.MaxIterations < 1)
+{
+    throw new InvalidOperationException("Agent:MaxIterations must be greater than zero.");
 }
 
 var services = new ServiceCollection();
 services.AddSingleton(aiSettings);
+services.AddSingleton(agentSettings);
+void AddOllamaHttpClient()
+{
+    services.AddHttpClient<IHttpClientService, HttpClientService>(client =>
+    {
+        client.BaseAddress = baseUri;
+        client.Timeout = TimeSpan.FromMinutes(10);
+    });
+    services.AddTransient<OllamaHttpChatClientService>();
+    services.AddTransient<OllamaHttpChatService>();
+}
 
-#region AgentApp using HttpRequest.
-// services.AddHttpClient<IHttpClientService, HttpClientService>(client =>
-// {
-//     client.BaseAddress = new Uri(aiSettings.BaseUrl);
-//     client.Timeout = TimeSpan.FromMinutes(10);
-// });
-// services.AddTransient<OpenAIService>();
-// services.AddTransient<ChatService>();
-// services.AddTransient<ProjectEstimationService>();
-// services.AddTransient<ProjectEstimationFeatureWise>();
-// services.AddTransient<ProjectEstimationTools>();
-// services.AddTransient<ToolRegistry>();
+void AddEstimationTools()
+{
+    services.AddSingleton<ProjectEstimationTools>();
+    services.AddTransient<OllamaHttpProjectEstimation>();
+    services.AddTransient<OllamaHttpFeatureWiseEstimation>();
+    services.AddSingleton<ToolRegistry>();
+}
 
-// using var serviceProvider = services.BuildServiceProvider();
+void AddOllamaSharpClient()
+{
+    services.AddSingleton<OllamaSharpChatClientService>();
+    services.AddTransient<ChatSessionRunner>();
+    services.AddTransient<OllamaSharpChatService>(); 
+}
 
-// await serviceProvider.GetRequiredService<ChatService>().RunAsync(); // Simple chat service for testing (Http based)
-// //await serviceProvider.GetRequiredService<ProjectEstimationService>().RunAsync();  // Project estimation service for the AI agent (Http based)
-// //await serviceProvider.GetRequiredService<ProjectEstimationFeatureWise>().RunAsync();  // Project estimation feature-wise service for the AI agent (Http based)
+void AddOllamaNetClient()
+{
+    services.AddSingleton<OllamaNetChatClientService>();
+    services.AddTransient<ChatSessionRunner>();
+    services.AddTransient<OllamaNetChatService>(); 
+}
 
-#endregion
+async Task RunWorkflow(Func<IServiceProvider, Task> run)
+{
+    using var serviceProvider = services.BuildServiceProvider();
+    await run(serviceProvider);
+}
 
-#region Agent App using IChatClient (Microsoft.extenstion.ai)
-using var serviceProvider = services.BuildServiceProvider();
-IChatClient chatClient = new OllamaApiClient(
-    new Uri("http://localhost:11434"),
-    "llama3.2"
-);
+switch (agentSettings.Workflow.Trim().ToLowerInvariant())
+{
+    case "ollamahttpchat":  //It will use OllamaHttp
+        AddOllamaHttpClient();
+        await RunWorkflow(provider =>
+            provider.GetRequiredService<OllamaHttpChatService>().RunAsync());
+        break;
 
-Console.WriteLine("Connected to Ollama API at http://localhost:11434 using model 'llama3.2'.");
-var response = await chatClient.GetResponseAsync(
-    "Explain dependency injection in C#"
-);
+    case "ollamahttpprojectestimation": //It will use OllamaHttp
+        AddOllamaHttpClient();
+        AddEstimationTools();
+        await RunWorkflow(provider =>
+            provider.GetRequiredService<OllamaHttpProjectEstimation>().RunAsync());
+        break;
 
-Console.WriteLine(response);
+    case "ollamahttpfeaturewiseestimation": //It will use OllamaHttp
+        AddOllamaHttpClient();
+        AddEstimationTools();
+        await RunWorkflow(provider =>
+            provider.GetRequiredService<OllamaHttpFeatureWiseEstimation>().RunAsync());
+        break;
 
-#endregion
+    case "ollamasharpchat":  //It will use OllamaSharp
+        AddOllamaSharpClient();
+        await RunWorkflow(provider =>
+            provider.GetRequiredService<OllamaSharpChatService>().RunAsync());
+        break;
+
+    case "ollamanetchat":  // It will use OllamaNet
+        AddOllamaNetClient();
+        await RunWorkflow(provider =>
+            provider.GetRequiredService<OllamaNetChatService>().RunAsync());
+        break;
+
+    default:
+        throw new InvalidOperationException(
+            "Agent:Workflow must be 'OllamaHttpChat', 'OllamaHttpProjectEstimation', " +
+            "'OllamaHttpFeatureWiseEstimation', 'OllamaSharpChat', or 'OllamaNetChat'.");
+}

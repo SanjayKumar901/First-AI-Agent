@@ -1,44 +1,36 @@
 
 namespace AgentApp.Services
 {
-     /* Input
-    Estimate a simple Employee Management System.
-
-    Features:
-    1. Login
-    2. Employee CRUD
-
-    Hourly rate: 800.
-    */
+    //Example User Input 1: Estimate a simple Employee Management System. Features:1. Login,2. Employee CRUD. Hourly rate: 800.
     
     using System.Net.Http.Json;
     using AgentApp.Configuration;
-    using AgentApp.Models;
+    using AgentApp.Providers.OllamaHttp;
+    using AgentApp.Providers.OllamaHttp.Models;
     using AgentApp.Tools;
 
-    public class ProjectEstimationService
+    public sealed class OllamaHttpProjectEstimation
     {
         /// <summary>Service used to send chat requests to the configured AI provider.</summary>
-        private readonly OpenAIService _openAIService;
+        private readonly OllamaHttpChatClientService _ollamaHttpChatClientService;
 
         /// <summary>Application settings that determine the AI model and provider configuration.</summary>
         private readonly ConfigurationModel _aiSettings;
+        private readonly AgentConfiguration _agentSettings;
         private readonly ToolRegistry _toolRegistry;
 
-        private const int MaxToolIterations = 5;
-
         /// <summary>Conversation history containing system, user, and assistant messages.</summary>
-        public List<APIMessageModel> _conversationHistory = [];
+        private List<APIMessageModel> _conversationHistory = [];
 
-        public List<APIMessageModel> _messages = [];
-
-        public ProjectEstimationService(
-            OpenAIService openAIService,
+        public OllamaHttpProjectEstimation(
+            OllamaHttpChatClientService ollamaHttpChatClientService,
             ConfigurationModel aiSettings,
+            AgentConfiguration agentSettings,
             ToolRegistry toolRegistry)
         {
-            _openAIService = openAIService;
+            _ollamaHttpChatClientService = ollamaHttpChatClientService;
             _aiSettings = aiSettings;
+            _agentSettings = agentSettings;
             _toolRegistry = toolRegistry;
         }
 
@@ -49,12 +41,15 @@ namespace AgentApp.Services
             Console.WriteLine("============================================================================");
             Console.WriteLine("Please enter your project requirements (type 'exit' to quit):");
 
-            _conversationHistory = new List<APIMessageModel>();
+            _conversationHistory = [];
 
             while (true)
-            {
+            {                
                 Console.Write("You : ");
                 var input = Console.ReadLine();
+
+                if (input is null)
+                    break;
 
                 // Ignore empty input and keep the chat loop active.
                 if (string.IsNullOrWhiteSpace(input))
@@ -67,7 +62,7 @@ namespace AgentApp.Services
                     break;
                 }
 
-                _messages =
+                List<APIMessageModel> messages =
                 [
                     new APIMessageModel{
                            Role = "system",
@@ -91,30 +86,32 @@ namespace AgentApp.Services
 
 
                 // Call the AI service to get a response
-                string aiResponse = await HandleRequestResponseAsync(input);
+                string aiResponse = await HandleRequestResponseAsync(input, messages);
 
-                _conversationHistory = _messages.Skip(1).ToList();
+                _conversationHistory = messages.Skip(1).ToList();
 
                 Console.WriteLine($"AI: {aiResponse}");
             }
         }
 
-        private async Task<string> HandleRequestResponseAsync(string input)
+        private async Task<string> HandleRequestResponseAsync(
+            string input,
+            List<APIMessageModel> messages)
         {
-            _messages.AddRange(_conversationHistory);
-            _messages.Add(new APIMessageModel
+            messages.AddRange(_conversationHistory);
+            messages.Add(new APIMessageModel
             {
                 Role = "user",
                 Content = input
             });
 
-            for (var iteration = 0; iteration < MaxToolIterations; iteration++)
+            for (var iteration = 0; iteration < _agentSettings.MaxIterations; iteration++)
             {
                 var requestModel = new APIRequestModel
                 {
                     Model = _aiSettings.Model,
-                    Messages = _messages,
-                    Tools = RegisterTools(),
+                    Messages = messages,
+                    Tools = _toolRegistry.GetToolDefinitions(),
                     Stream = false,
                     Think = true,
                     Options = new Options
@@ -126,14 +123,14 @@ namespace AgentApp.Services
 
                 Console.WriteLine("\nSending request to AI provider...\n");
 
-                using var response = await _openAIService.SendRequestAsync(requestModel);
+                using var response = await _ollamaHttpChatClientService.SendRequestAsync(requestModel);
                 var responseModel = await response.Content.ReadFromJsonAsync<APIResponseModel>();
                 var assistantMessage = responseModel?.Message
                     ?? throw new InvalidOperationException("The AI provider returned no message.");
 
                 if (assistantMessage.ToolCalls is { Count: > 0 } toolCalls)
                 {
-                    _messages.Add(assistantMessage);
+                    messages.Add(assistantMessage);
 
                     foreach (var toolCall in toolCalls)
                     {
@@ -148,7 +145,7 @@ namespace AgentApp.Services
 
                         Console.WriteLine($"C# Result: {result}");
                         Console.WriteLine("====================================");
-                        _messages.Add(new APIMessageModel
+                        messages.Add(new APIMessageModel
                         {
                             Role = "tool",
                             ToolName = function.Name,
@@ -166,83 +163,12 @@ namespace AgentApp.Services
                         "The AI provider returned neither assistant content nor a tool call.");
                 }
 
-                _messages.Add(assistantMessage);
+                messages.Add(assistantMessage);
                 return answer;
             }
 
             throw new InvalidOperationException(
-                $"The AI provider exceeded the limit of {MaxToolIterations} tool-call iterations.");
-        }
-
-        private object[] RegisterTools()
-        {
-            // ----------------------------------
-            // 3. REGISTER TOOL WITH QWEN3
-            // ----------------------------------
-
-            object[] availableTools =
-            {
-                new
-                {
-                    type = "function",
-                    function = new
-                    {
-                        name = "calculate_development_cost",
-                        description = "Calculate project cost using total hours and hourly rate in rupees.",
-                        parameters = new
-                        {
-                            type = "object",
-                            properties = new
-                            {
-                                totalHours = new
-                                {
-                                    type = "number",
-                                    description = "Total project hours"
-                                },
-                                hourlyRate = new
-                                {
-                                    type = "number",
-                                    description = "Hourly rate in rupees"
-                                }
-                            },
-                            required = new[]
-                            {
-                                "totalHours",
-                                "hourlyRate"
-                            }
-                        }
-                    }
-                },
-                new
-                {
-                    type = "function",
-                    function = new
-                    {
-                        name = "calculate_project_hours",
-                        description = "Calculate total project hours using analysis, development, testing and deployment hours.",
-                        parameters = new
-                        {
-                            type = "object",
-                            properties = new
-                            {
-                                analysisHours = new { type = "number" },
-                                developmentHours = new { type = "number" },
-                                testingHours = new { type = "number" },
-                                deploymentHours = new { type = "number" }
-                            },
-                            required = new[]
-                            {
-                                "analysisHours",
-                                "developmentHours",
-                                "testingHours",
-                                "deploymentHours"
-                            }
-                        }
-                    }
-                }
-            };
-
-            return availableTools;
+                $"The AI provider exceeded the configured limit of {_agentSettings.MaxIterations} tool-call iterations.");
         }
     }
 }
