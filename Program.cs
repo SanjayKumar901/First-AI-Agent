@@ -32,9 +32,11 @@ services.AddHttpClient<IHttpClientService, HttpClientService>(client =>
 services.AddTransient<OpenAIService>();
 services.AddTransient<ChatService>();
 services.AddTransient<ProjectEstimationService>();
+services.AddTransient<ProjectEstimationFeatureWise>();
 services.AddTransient<ProjectEstimationTools>();
 services.AddTransient<ToolRegistry>();
 
 using var serviceProvider = services.BuildServiceProvider();
-//await serviceProvider.GetRequiredService<ChatService>().RunAsync();
-await serviceProvider.GetRequiredService<ProjectEstimationService>().RunAsync();
+//await serviceProvider.GetRequiredService<ChatService>().RunAsync(); // Simple chat service for testing (Http based)
+//await serviceProvider.GetRequiredService<ProjectEstimationService>().RunAsync();  // Project estimation service for the AI agent (Http based)
+await serviceProvider.GetRequiredService<ProjectEstimationFeatureWise>().RunAsync();  // Project estimation feature-wise service for the AI agent (Http based)
