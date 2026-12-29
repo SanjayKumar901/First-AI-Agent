@@ -22,6 +22,7 @@ public sealed class OllamaSharpChatClientService : IChatClientService, IDisposab
         var chatMessages = messages.Select(message =>
             new ChatMessage(ToChatRole(message.Role), message.Content));
 
+
         var response = await _chatClient.GetResponseAsync(
             chatMessages,
             cancellationToken: cancellationToken);

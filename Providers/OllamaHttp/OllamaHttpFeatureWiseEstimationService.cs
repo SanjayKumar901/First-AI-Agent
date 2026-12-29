@@ -1,4 +1,4 @@
-namespace AgentApp.Services;
+namespace AgentApp.Providers.OllamaHttp;
 
 //Example User Input 1: Estimate a simple Employee Management System. Features:1. Login,2. Employee CRUD. Hourly rate: 800.
     
@@ -6,18 +6,17 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using AgentApp.Configuration;
 using AgentApp.Models;
-using AgentApp.Providers.OllamaHttp;
 using AgentApp.Providers.OllamaHttp.Models;
 using AgentApp.Tools;
 
-public sealed class OllamaHttpFeatureWiseEstimation
+public sealed class OllamaHttpFeatureWiseEstimationService
 {
     private readonly OllamaHttpChatClientService _ollamaHttpChatClientService;
     private readonly ToolRegistry _toolRegistry;
     private readonly ConfigurationModel _aiSettings;
     private readonly AgentConfiguration _agentSettings;
 
-    public OllamaHttpFeatureWiseEstimation(
+    public OllamaHttpFeatureWiseEstimationService(
         OllamaHttpChatClientService ollamaHttpChatClientService,
         ToolRegistry toolRegistry,
         ConfigurationModel aiSettings,

@@ -1,12 +1,10 @@
+namespace AgentApp.Providers.OllamaHttp;
+
 using System.Text;
 using System.Text.Json;
 using System.Net.Http.Json;
 using AgentApp.Configuration;
-using AgentApp.Providers.OllamaHttp;
 using AgentApp.Providers.OllamaHttp.Models;
-
-namespace AgentApp.Services;
-
 public sealed class OllamaHttpChatService
 {
     private readonly OllamaHttpChatClientService _ollamaHttpChatClientService;

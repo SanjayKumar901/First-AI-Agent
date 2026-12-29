@@ -24,11 +24,6 @@ namespace AgentApp.Services
                 Console.Write("\nYou: ");
                 var input = Console.ReadLine();
 
-                if (input is null)
-                {
-                    break;
-                }
-
                 if (string.IsNullOrWhiteSpace(input))
                     continue;
 

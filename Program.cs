@@ -49,8 +49,8 @@ void AddOllamaHttpClient()
 void AddEstimationTools()
 {
     services.AddSingleton<ProjectEstimationTools>();
-    services.AddTransient<OllamaHttpProjectEstimation>();
-    services.AddTransient<OllamaHttpFeatureWiseEstimation>();
+    services.AddTransient<OllamaHttpProjectEstimationService>();
+    services.AddTransient<OllamaHttpFeatureWiseEstimationService>();
     services.AddSingleton<ToolRegistry>();
 }
 
@@ -86,14 +86,14 @@ switch (agentSettings.Workflow.Trim().ToLowerInvariant())
         AddOllamaHttpClient();
         AddEstimationTools();
         await RunWorkflow(provider =>
-            provider.GetRequiredService<OllamaHttpProjectEstimation>().RunAsync());
+            provider.GetRequiredService<OllamaHttpProjectEstimationService>().RunAsync());
         break;
 
     case "ollamahttpfeaturewiseestimation": //It will use OllamaHttp
         AddOllamaHttpClient();
         AddEstimationTools();
         await RunWorkflow(provider =>
-            provider.GetRequiredService<OllamaHttpFeatureWiseEstimation>().RunAsync());
+            provider.GetRequiredService<OllamaHttpFeatureWiseEstimationService>().RunAsync());
         break;
 
     case "ollamasharpchat":  //It will use OllamaSharp

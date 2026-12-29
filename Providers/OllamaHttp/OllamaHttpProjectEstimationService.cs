@@ -1,15 +1,13 @@
-
-namespace AgentApp.Services
+namespace AgentApp.Providers.OllamaHttp
 {
     //Example User Input 1: Estimate a simple Employee Management System. Features:1. Login,2. Employee CRUD. Hourly rate: 800.
     
     using System.Net.Http.Json;
     using AgentApp.Configuration;
-    using AgentApp.Providers.OllamaHttp;
     using AgentApp.Providers.OllamaHttp.Models;
     using AgentApp.Tools;
 
-    public sealed class OllamaHttpProjectEstimation
+    public sealed class OllamaHttpProjectEstimationService
     {
         /// <summary>Service used to send chat requests to the configured AI provider.</summary>
         private readonly OllamaHttpChatClientService _ollamaHttpChatClientService;
@@ -22,7 +20,7 @@ namespace AgentApp.Services
         /// <summary>Conversation history containing system, user, and assistant messages.</summary>
         private List<APIMessageModel> _conversationHistory = [];
 
-        public OllamaHttpProjectEstimation(
+        public OllamaHttpProjectEstimationService(
             OllamaHttpChatClientService ollamaHttpChatClientService,
             ConfigurationModel aiSettings,
             AgentConfiguration agentSettings,

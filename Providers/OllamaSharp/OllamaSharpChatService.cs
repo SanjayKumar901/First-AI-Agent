@@ -1,6 +1,5 @@
-using AgentApp.Services;
-
 namespace AgentApp.Providers.OllamaSharp;
+using AgentApp.Services;
 
 public sealed class OllamaSharpChatService
 {

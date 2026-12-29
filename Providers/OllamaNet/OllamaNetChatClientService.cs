@@ -29,6 +29,7 @@ public sealed class OllamaNetChatClientService : IChatClientService
             _settings.Model,
             history,
             cancellationToken);
+            
 
         return response.Message?.Content
             ?? throw new InvalidOperationException("Ollama.NET returned no chat message.");
